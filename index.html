@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browser Behavioral Event Tracker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Courier New', monospace;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 10px;
+      padding: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .panel h2 {
+      margin-bottom: 10px;
+      font-size: 18px;
+      color: #ffd700;
+    }
+
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat:last-child {
+      border-bottom: none;
+    }
+
+    .value {
+      font-weight: bold;
+      color: #00ff00;
+    }
+
+    .event-log {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      padding: 15px;
+      height: 300px;
+      overflow-y: auto;
+    }
+
+    .event-log h2 {
+      margin-bottom: 10px;
+      color: #ffd700;
+    }
+
+    .log-entry {
+      padding: 5px;
+      margin: 2px 0;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    .log-entry.focus {
+      background: rgba(255, 0, 0, 0.2);
+      border-left: 3px solid #ff0000;
+    }
+
+    .log-entry.mouse {
+      background: rgba(0, 255, 0, 0.1);
+      border-left: 3px solid #00ff00;
+    }
+
+    .log-entry.key {
+      background: rgba(0, 100, 255, 0.2);
+      border-left: 3px solid #0064ff;
+    }
+
+    .log-entry.visibility {
+      background: rgba(255, 255, 0, 0.2);
+      border-left: 3px solid #ffff00;
+    }
+
+    .interactive-area {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      margin-top: 20px;
+      cursor: crosshair;
+      min-height: 150px;
+      position: relative;
+    }
+
+    .mouse-tracker {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: radial-gradient(circle, #ff0000, transparent);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      transition: all 0.1s;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      border-radius: 5px;
+      border: none;
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    input[type="text"]::placeholder {
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .warning {
+      background: rgba(255, 0, 0, 0.2);
+      border: 1px solid #ff0000;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>🔍 Browser Behavioral Event Tracker</h1>
+
+    <div class="warning">
+      ⚠️ Security POC - Tracking All User Behavior Events
+    </div>
+
+    <div class="grid">
+      <!-- Mouse Events Panel -->
+      <div class="panel">
+        <h2>🖱️ Mouse Events</h2>
+        <div class="stat">
+          <span>Position:</span>
+          <span class="value" id="mousePos">X: 0, Y: 0</span>
+        </div>
+        <div class="stat">
+          <span>Movement Count:</span>
+          <span class="value" id="mouseMoveCount">0</span>
+        </div>
+        <div class="stat">
+          <span>Click Count:</span>
+          <span class="value" id="clickCount">0</span>
+        </div>
+        <div class="stat">
+          <span>Last Click:</span>
+          <span class="value" id="lastClick">None</span>
+        </div>
+        <div class="stat">
+          <span>Mouse In Window:</span>
+          <span class="value" id="mouseInWindow">Yes</span>
+        </div>
+        <div class="stat">
+          <span>Idle Time:</span>
+          <span class="value" id="idleTime">0s</span>
+        </div>
+      </div>
+
+      <!-- Keyboard Events Panel -->
+      <div class="panel">
+        <h2>⌨️ Keyboard Events</h2>
+        <div class="stat">
+          <span>Key Press Count:</span>
+          <span class="value" id="keyPressCount">0</span>
+        </div>
+        <div class="stat">
+          <span>Last Key:</span>
+          <span class="value" id="lastKey">None</span>
+        </div>
+        <div class="stat">
+          <span>Typing Speed:</span>
+          <span class="value" id="typingSpeed">0 WPM</span>
+        </div>
+        <div class="stat">
+          <span>Special Keys:</span>
+          <span class="value" id="specialKeys">0</span>
+        </div>
+        <div class="stat">
+          <span>Key Hold Duration:</span>
+          <span class="value" id="keyHoldDuration">0ms</span>
+        </div>
+      </div>
+
+      <!-- Focus Events Panel -->
+      <div class="panel">
+        <h2>🎯 Focus & Visibility</h2>
+        <div class="stat">
+          <span>Window Focused:</span>
+          <span class="value" id="windowFocused">Yes</span>
+        </div>
+        <div class="stat">
+          <span>Document Hidden:</span>
+          <span class="value" id="docHidden">No</span>
+        </div>
+        <div class="stat">
+          <span>Visibility State:</span>
+          <span class="value" id="visState">visible</span>
+        </div>
+        <div class="stat">
+          <span>Focus Changes:</span>
+          <span class="value" id="focusChanges">0</span>
+        </div>
+        <div class="stat">
+          <span>Tab Switches:</span>
+          <span class="value" id="tabSwitches">0</span>
+        </div>
+        <div class="stat">
+          <span>Time Unfocused:</span>
+          <span class="value" id="timeUnfocused">0s</span>
+        </div>
+      </div>
+
+      <!-- Browser Info Panel -->
+      <div class="panel">
+        <h2>🌐 Browser & System</h2>
+        <div class="stat">
+          <span>User Agent:</span>
+          <span class="value" id="userAgent" style="font-size: 10px;"></span>
+        </div>
+        <div class="stat">
+          <span>Screen Size:</span>
+          <span class="value" id="screenSize">0x0</span>
+        </div>
+        <div class="stat">
+          <span>Window Size:</span>
+          <span class="value" id="windowSize">0x0</span>
+        </div>
+        <div class="stat">
+          <span>Scroll Position:</span>
+          <span class="value" id="scrollPos">0, 0</span>
+        </div>
+        <div class="stat">
+          <span>Connection:</span>
+          <span class="value" id="connection">Unknown</span>
+        </div>
+        <div class="stat">
+          <span>Page Load Time:</span>
+          <span class="value" id="loadTime">0s</span>
+        </div>
+      </div>
+
+      <!-- Advanced Tracking Panel -->
+      <div class="panel">
+        <h2>🔬 Advanced Metrics</h2>
+        <div class="stat">
+          <span>Mouse Velocity:</span>
+          <span class="value" id="mouseVelocity">0 px/s</span>
+        </div>
+        <div class="stat">
+          <span>Click Patterns:</span>
+          <span class="value" id="clickPatterns">Normal</span>
+        </div>
+        <div class="stat">
+          <span>Interaction Score:</span>
+          <span class="value" id="interactionScore">0</span>
+        </div>
+        <div class="stat">
+          <span>Bot Likelihood:</span>
+          <span class="value" id="botLikelihood">0%</span>
+        </div>
+        <div class="stat">
+          <span>Session Duration:</span>
+          <span class="value" id="sessionDuration">0s</span>
+        </div>
+      </div>
+
+      <!-- Touch Events Panel -->
+      <div class="panel">
+        <h2>👆 Touch & Pointer</h2>
+        <div class="stat">
+          <span>Touch Support:</span>
+          <span class="value" id="touchSupport">No</span>
+        </div>
+        <div class="stat">
+          <span>Pointer Type:</span>
+          <span class="value" id="pointerType">mouse</span>
+        </div>
+        <div class="stat">
+          <span>Touch Count:</span>
+          <span class="value" id="touchCount">0</span>
+        </div>
+        <div class="stat">
+          <span>Gesture Count:</span>
+          <span class="value" id="gestureCount">0</span>
+        </div>
+        <div class="stat">
+          <span>Device Orientation:</span>
+          <span class="value" id="deviceOrientation">N/A</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Event Log -->
+    <div class="event-log">
+      <h2>📜 Real-Time Event Log</h2>
+      <div id="eventLog"></div>
+    </div>
+
+    <!-- Interactive Test Area -->
+    <div class="interactive-area" id="interactiveArea">
+      <div class="mouse-tracker" id="mouseTracker"></div>
+      <h3>Interactive Test Area</h3>
+      <p>Move mouse, click, and type here to generate events</p>
+      <input type="text" placeholder="Type here to test keyboard events..." id="testInput">
+      <br><br>
+      <button onclick="testFocus()">Test Focus</button>
+      <button onclick="clearLogs()">Clear Logs</button>
+      <button onclick="exportData()">Export Data</button>
+    </div>
+  </div>
+
+  <script>
+    // Global tracking variables
+    let stats = {
+      mouseMoveCount: 0,
+      clickCount: 0,
+      keyPressCount: 0,
+      focusChanges: 0,
+      tabSwitches: 0,
+      specialKeys: 0,
+      touchCount: 0,
+      gestureCount: 0,
+      lastActivity: Date.now(),
+      sessionStart: Date.now(),
+      unfocusedTime: 0,
+      unfocusedStart: null,
+      mousePositions: [],
+      clickTimes: [],
+      keyTimes: [],
+      interactionScore: 0,
+      keyHoldStart: {},
+      maxKeyHoldDuration: 0
+    };
+
+    // Logging function
+    function logEvent(type, message) {
+      const log = document.getElementById('eventLog');
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      const timestamp = new Date().toLocaleTimeString('en-US', {
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        fractionalSecondDigits: 3
+      });
+      entry.textContent = `[${timestamp}] ${message}`;
+      log.insertBefore(entry, log.firstChild);
+
+      // Keep only last 100 entries
+      while (log.children.length > 100) {
+        log.removeChild(log.lastChild);
+      }
+    }
+
+    // Mouse Events
+    document.addEventListener('mousemove', (e) => {
+      stats.mouseMoveCount++;
+      stats.lastActivity = Date.now();
+
+      document.getElementById('mousePos').textContent = `X: ${e.clientX}, Y: ${e.clientY}`;
+      document.getElementById('mouseMoveCount').textContent = stats.mouseMoveCount;
+
+      // Track positions for velocity calculation
+      stats.mousePositions.push({ x: e.clientX, y: e.clientY, time: Date.now() });
+      if (stats.mousePositions.length > 10) stats.mousePositions.shift();
+
+      // Update mouse tracker in interactive area
+      const tracker = document.getElementById('mouseTracker');
+      const area = document.getElementById('interactiveArea');
+      const rect = area.getBoundingClientRect();
+      if (e.clientX >= rect.left && e.clientX <= rect.right &&
+        e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        tracker.style.left = (e.clientX - rect.left) + 'px';
+        tracker.style.top = (e.clientY - rect.top) + 'px';
+        tracker.style.opacity = '1';
+      } else {
+        tracker.style.opacity = '0';
+      }
+
+      // Calculate velocity
+      if (stats.mousePositions.length >= 2) {
+        const recent = stats.mousePositions[stats.mousePositions.length - 1];
+        const previous = stats.mousePositions[stats.mousePositions.length - 2];
+        const distance = Math.sqrt(
+          Math.pow(recent.x - previous.x, 2) +
+          Math.pow(recent.y - previous.y, 2)
+        );
+        const timeDiff = (recent.time - previous.time) / 1000;
+        const velocity = timeDiff > 0 ? Math.round(distance / timeDiff) : 0;
+        document.getElementById('mouseVelocity').textContent = `${velocity} px/s`;
+      }
+
+      // Log every 50th movement to avoid spam
+      if (stats.mouseMoveCount % 50 === 0) {
+        logEvent('mouse', `Mouse moved to (${e.clientX}, ${e.clientY})`);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      stats.clickCount++;
+      stats.clickTimes.push(Date.now());
+      stats.lastActivity = Date.now();
+      stats.interactionScore++;
+
+      document.getElementById('clickCount').textContent = stats.clickCount;
+      document.getElementById('lastClick').textContent = `(${e.clientX}, ${e.clientY})`;
+
+      logEvent('mouse', `Click at (${e.clientX}, ${e.clientY}) - Button: ${e.button}`);
+
+      // Analyze click patterns
+      if (stats.clickTimes.length >= 2) {
+        const intervals = [];
+        for (let i = 1; i < stats.clickTimes.length; i++) {
+          intervals.push(stats.clickTimes[i] - stats.clickTimes[i - 1]);
+        }
+        const avgInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+
+        if (avgInterval < 100) {
+          document.getElementById('clickPatterns').textContent = 'Rapid';
+        } else if (avgInterval < 500) {
+          document.getElementById('clickPatterns').textContent = 'Fast';
+        } else if (avgInterval < 2000) {
+          document.getElementById('clickPatterns').textContent = 'Normal';
+        } else {
+          document.getElementById('clickPatterns').textContent = 'Slow';
+        }
+      }
+    });
+
+    document.addEventListener('mouseenter', () => {
+      document.getElementById('mouseInWindow').textContent = 'Yes';
+      logEvent('mouse', 'Mouse entered window');
+    });
+
+    document.addEventListener('mouseleave', () => {
+      document.getElementById('mouseInWindow').textContent = 'No';
+      logEvent('mouse', 'Mouse left window');
+    });
+
+    // Keyboard Events
+    document.addEventListener('keydown', (e) => {
+      if (!stats.keyHoldStart[e.code]) {
+        stats.keyHoldStart[e.code] = Date.now();
+      }
+
+      stats.keyPressCount++;
+      stats.keyTimes.push(Date.now());
+      stats.lastActivity = Date.now();
+      stats.interactionScore++;
+
+      document.getElementById('keyPressCount').textContent = stats.keyPressCount;
+      document.getElementById('lastKey').textContent = e.key;
+
+      // Track special keys
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) {
+        stats.specialKeys++;
+        document.getElementById('specialKeys').textContent = stats.specialKeys;
+      }
+
+      // Calculate typing speed (WPM)
+      if (stats.keyTimes.length >= 10) {
+        const recentKeys = stats.keyTimes.slice(-10);
+        const timeSpan = (recentKeys[recentKeys.length - 1] - recentKeys[0]) / 1000 / 60;
+        const wpm = timeSpan > 0 ? Math.round((10 / timeSpan) * 12) : 0; // Assuming avg 5 chars per word
+        document.getElementById('typingSpeed').textContent = `${wpm} WPM`;
+      }
+
+      logEvent('key', `Key down: ${e.key} (${e.code}) - Ctrl: ${e.ctrlKey}, Alt: ${e.altKey}, Shift: ${e.shiftKey}`);
+    });
+
+    document.addEventListener('keyup', (e) => {
+      if (stats.keyHoldStart[e.code]) {
+        const holdDuration = Date.now() - stats.keyHoldStart[e.code];
+        delete stats.keyHoldStart[e.code];
+
+        if (holdDuration > stats.maxKeyHoldDuration) {
+          stats.maxKeyHoldDuration = holdDuration;
+          document.getElementById('keyHoldDuration').textContent = `${holdDuration}ms`;
+        }
+
+        if (holdDuration > 500) {
+          logEvent('key', `Key held for ${holdDuration}ms: ${e.key}`);
+        }
+      }
+    });
+
+    // Focus/Blur Events
+    window.addEventListener('focus', () => {
+      stats.focusChanges++;
+      document.getElementById('windowFocused').textContent = 'Yes';
+      document.getElementById('focusChanges').textContent = stats.focusChanges;
+
+      if (stats.unfocusedStart) {
+        stats.unfocusedTime += Date.now() - stats.unfocusedStart;
+        stats.unfocusedStart = null;
+      }
+
+      logEvent('focus', '🟢 Window FOCUSED');
+    });
+
+    window.addEventListener('blur', () => {
+      stats.focusChanges++;
+      stats.unfocusedStart = Date.now();
+      document.getElementById('windowFocused').textContent = 'No';
+      document.getElementById('focusChanges').textContent = stats.focusChanges;
+
+      logEvent('focus', '🔴 Window BLURRED');
+    });
+
+    // Page Visibility API
+    document.addEventListener('visibilitychange', () => {
+      stats.tabSwitches++;
+      const hidden = document.hidden;
+      const state = document.visibilityState;
+
+      document.getElementById('docHidden').textContent = hidden ? 'Yes' : 'No';
+      document.getElementById('visState').textContent = state;
+      document.getElementById('tabSwitches').textContent = stats.tabSwitches;
+
+      logEvent('visibility', `Visibility changed: ${state} (hidden: ${hidden})`);
+    });
+
+    // Window Events
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      document.getElementById('windowSize').textContent = `${w}x${h}`;
+      logEvent('mouse', `Window resized to ${w}x${h}`);
+    });
+
+    window.addEventListener('scroll', () => {
+      const x = window.scrollX;
+      const y = window.scrollY;
+      document.getElementById('scrollPos').textContent = `${x}, ${y}`;
+    });
+
+    // Touch Events
+    if ('ontouchstart' in window) {
+      document.getElementById('touchSupport').textContent = 'Yes';
+
+      document.addEventListener('touchstart', (e) => {
+        stats.touchCount++;
+        document.getElementById('touchCount').textContent = stats.touchCount;
+        logEvent('mouse', `Touch start: ${e.touches.length} touches`);
+      });
+
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) {
+          stats.gestureCount++;
+          document.getElementById('gestureCount').textContent = stats.gestureCount;
+        }
+      });
+    }
+
+    // Pointer Events
+    document.addEventListener('pointerdown', (e) => {
+      document.getElementById('pointerType').textContent = e.pointerType;
+    });
+
+    // Device Orientation (if available)
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', (e) => {
+        const orientation = `α:${Math.round(e.alpha)} β:${Math.round(e.beta)} γ:${Math.round(e.gamma)}`;
+        document.getElementById('deviceOrientation').textContent = orientation;
+      });
+    }
+
+    // Context Menu (right-click)
+    document.addEventListener('contextmenu', (e) => {
+      logEvent('mouse', `Context menu at (${e.clientX}, ${e.clientY})`);
+    });
+
+    // Before Unload
+    window.addEventListener('beforeunload', () => {
+      logEvent('focus', 'Page unloading...');
+    });
+
+    // Clipboard Events
+    document.addEventListener('copy', () => {
+      logEvent('key', 'Copy event detected');
+    });
+
+    document.addEventListener('paste', () => {
+      logEvent('key', 'Paste event detected');
+    });
+
+    // Fullscreen Events
+    document.addEventListener('fullscreenchange', () => {
+      const isFullscreen = !!document.fullscreenElement;
+      logEvent('visibility', `Fullscreen: ${isFullscreen}`);
+    });
+
+    // Initialize
+    function init() {
+      // Set initial values
+      document.getElementById('userAgent').textContent = navigator.userAgent.substring(0, 50) + '...';
+      document.getElementById('screenSize').textContent = `${screen.width}x${screen.height}`;
+      document.getElementById('windowSize').textContent = `${window.innerWidth}x${window.innerHeight}`;
+      document.getElementById('connection').textContent = navigator.onLine ? 'Online' : 'Offline';
+
+      // Load time
+      if (performance.timing) {
+        const loadTime = performance.timing.loadEventEnd - performance.timing.navigationStart;
+        document.getElementById('loadTime').textContent = `${(loadTime / 1000).toFixed(2)}s`;
+      }
+
+      // Update timers
+      setInterval(() => {
+        // Idle time
+        const idleTime = Math.floor((Date.now() - stats.lastActivity) / 1000);
+        document.getElementById('idleTime').textContent = `${idleTime}s`;
+
+        // Session duration
+        const sessionDuration = Math.floor((Date.now() - stats.sessionStart) / 1000);
+        document.getElementById('sessionDuration').textContent = `${sessionDuration}s`;
+
+        // Unfocused time
+        let totalUnfocused = stats.unfocusedTime;
+        if (stats.unfocusedStart) {
+          totalUnfocused += Date.now() - stats.unfocusedStart;
+        }
+        document.getElementById('timeUnfocused').textContent = `${Math.floor(totalUnfocused / 1000)}s`;
+
+        // Bot likelihood calculation (simple heuristic)
+        const avgMouseMove = stats.mouseMoveCount / (sessionDuration || 1);
+        const avgKeyPress = stats.keyPressCount / (sessionDuration || 1);
+        const avgClick = stats.clickCount / (sessionDuration || 1);
+
+        let botScore = 0;
+        if (avgMouseMove < 0.5) botScore += 25;
+        if (avgKeyPress < 0.1) botScore += 25;
+        if (avgClick < 0.05) botScore += 25;
+        if (stats.focusChanges === 0 && sessionDuration > 30) botScore += 25;
+
+        document.getElementById('botLikelihood').textContent = `${botScore}%`;
+
+        // Interaction score
+        document.getElementById('interactionScore').textContent = stats.interactionScore;
+      }, 1000);
+
+      logEvent('focus', '🚀 Event tracker initialized');
+    }
+
+    // Test functions
+    function testFocus() {
+      alert('This will trigger blur/focus events when you close it');
+    }
+
+    function clearLogs() {
+      document.getElementById('eventLog').innerHTML = '';
+      logEvent('focus', 'Logs cleared');
+    }
+
+    function exportData() {
+      const data = {
+        stats: stats,
+        timestamp: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        screen: { width: screen.width, height: screen.height },
+        window: { width: window.innerWidth, height: window.innerHeight }
+      };
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `event-tracker-${Date.now()}.json`;
+      a.click();
+
+      logEvent('focus', 'Data exported');
+    }
+
+    // Initialize on load
+    window.addEventListener('load', init);
+
+    // Network events
+    window.addEventListener('online', () => {
+      document.getElementById('connection').textContent = 'Online';
+      logEvent('visibility', '🌐 Connection restored');
+    });
+
+    window.addEventListener('offline', () => {
+      document.getElementById('connection').textContent = 'Offline';
+      logEvent('visibility', '📵 Connection lost');
+    });
+  </script>
+</body>
+
+</html>
